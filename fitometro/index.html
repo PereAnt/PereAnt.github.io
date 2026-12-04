@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitómetro de bici</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a bike-fit workshop: exact, fast, a bit of shop grit
+   IDEA the fitter's job card clipped next to the trainer: measured angles, a stamped score, a work order in mm
+   PICTURE the rider on the trainer with an orange skeleton over the video, large, and two annotated stills
+   COLOUR safety orange strip and marks, graphite stage, white card paper; night = same shop with lights off
+   TYPE Barlow Condensed for workshop signage and numbers + Barlow text
+   LAYOUT laptop: stage left (video), job card right; phone: title, stage, card, then stills, editor, work order */
+:root{color-scheme:light dark;--bg:light-dark(#eceae6,#121315);--card:light-dark(#ffffff,#1c1e21);--ink:light-dark(#17191c,#ecebe8);--mut:light-dark(#5d6168,#a3a7ad);--line:light-dark(#d6d3cd,#2e3135);--or:#ff5a00;--ord:light-dark(#c74300,#ff7a2e);--good:light-dark(#e3e0da,#2a2d31);--stage:#1d1f22}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;letter-spacing:-.01em;line-height:1.05}
+h2{font-size:32px;margin:0 0 6px}
+p{margin:0}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--or);color:#111}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.top h1{font-size:clamp(36px,5vw,52px);margin:0;font-weight:800}
+.top p{font-weight:500;max-width:52ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:600 16px/1 Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+button:hover,.btn:hover{background:var(--good)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.top .btn,.top button{border-color:#111;background:#111;color:#fff}
+.top .ghost{background:transparent;color:#111}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.pri{background:var(--or);border-color:var(--or);color:#111}
+.pri:hover{background:#ff7a2e}
+.main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
+.stagebox{background:var(--stage);border-radius:12px;padding:10px;color:#eee}
+.cv{display:block;width:100%;border-radius:6px;background:#111;touch-action:none}
+.msg{display:flex;align-items:center;gap:12px;min-height:28px;margin:8px 2px 4px;font-size:15px;color:#c9ccd1}
+.prog{flex:1;height:8px;background:#33363b;border-radius:4px;overflow:hidden;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--or);transition:width .2s}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:6px}
+.ctl button{background:#2b2e33;border-color:#3d4147;color:#fff}
+.ctl button:hover{background:#383c42}
+.ctl .pri{background:var(--or);border-color:var(--or);color:#111}
+.ctl input[type=range]{flex:1 1 160px;accent-color:var(--or);height:44px}
+.ctl label{display:flex;align-items:center;gap:6px;font-size:15px;color:#c9ccd1}
+.ctl input[type=number],.ctl select{font:16px Barlow,sans-serif;height:44px;border-radius:8px;border:1px solid #4a4e55;background:#25282c;color:#fff;padding:0 8px}
+.ctl input[type=number]{width:5.2em}
+.time{font:600 15px Barlow;color:#c9ccd1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.stamp{width:118px;height:118px;border-radius:50%;border:5px solid var(--or);display:grid;place-items:center;text-align:center;transform:rotate(-6deg)}
+.stamp b{font:800 52px/1 "Barlow Condensed",sans-serif;color:var(--ord)}
+.stamp span{display:block;font:600 14px/1 Barlow;color:var(--mut);margin-top:-4px}
+.head h3{font-size:28px;margin:0 0 4px}
+.head p{color:var(--mut);font-size:15px}
+.rows{margin-top:6px}
+.row{display:grid;grid-template-columns:8.2em minmax(0,1fr) 4.6em;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row .n{font-weight:600;line-height:1.2}
+.row .n small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+.trk{position:relative;height:22px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.zone{position:absolute;top:2px;bottom:2px;background:repeating-linear-gradient(-45deg,var(--good) 0 5px,color-mix(in srgb,var(--good) 55%,var(--card)) 5px 9px);border:1px solid color-mix(in srgb,var(--mut) 45%,transparent);border-radius:3px}
+.mk{position:absolute;top:-3px;width:8px;height:28px;margin-left:-4px;border-radius:3px;background:var(--ink);transition:left .25s}
+.row.bad .mk{background:var(--or)}
+.v{text-align:right;font:700 22px/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row.bad .v{color:var(--ord)}
+.v small{display:block;font:500 13px Barlow;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:14px}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--mut);margin-top:8px}
+figcaption b{color:var(--ink)}
+.sec{border-top:1px solid var(--line)}
+.lead{color:var(--mut);max-width:70ch}
+.edgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;margin-top:14px;align-items:start}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.live{list-style:none;margin:0;padding:0}
+.live li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.live b{font:700 20px "Barlow Condensed";white-space:nowrap}
+.live li.bad b{color:var(--ord)}
+.todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:14px}
+.job{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.job .p{font-weight:600;color:var(--mut);font-size:15px}
+.job .a{font:800 30px/1.05 "Barlow Condensed";}
+.job.go{border:2px solid var(--or)}
+.job.go .a{color:var(--ord)}
+.job p{font-size:15px}
+.copyrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+textarea{width:100%;min-height:150px;font:14px/1.4 ui-monospace,monospace;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px;display:none;margin-top:10px}
+.foot{font-size:14px;color:var(--mut)}
+.foot p{max-width:80ch;margin-bottom:6px}
+@media(max-width:900px){.main,.edgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.shots{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) 4.6em}.row .trk{grid-column:1/-1;grid-row:2}.stamp{width:96px;height:96px}.stamp b{font-size:42px}h2{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.mk,.prog i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top band"><div class="wrap">
+  <div><h1>Fitómetro de bici</h1><p>Graba de lado pedaleando en el rodillo y súbelo: ángulos, nota y ajustes en mm. El vídeo no sale de tu navegador.</p></div>
+  <div class="acts">
+    <label class="btn" id="upl">Subir vídeo<input type="file" id="file" accept="video/*"></label>
+    <button class="ghost" id="demoBtn" type="button">Ver ejemplo</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap main">
+  <section class="stagebox" aria-label="Vídeo y esqueleto">
+    <canvas id="stage" class="cv"></canvas>
+    <div class="msg"><span id="msg">Ejemplo: ciclista simulado a 86 rpm con el sillín algo bajo.</span><div class="prog" id="prog"><i></i></div></div>
+    <div class="ctl">
+      <button type="button" id="play" aria-label="Reproducir">▶</button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Posición">
+      <span class="time" id="time">0,0 s</span>
+    </div>
+    <div class="ctl">
+      <button type="button" class="pri" id="run">Analizar tramo</button>
+      <label>Tramo <select id="len"><option value="5">5 s</option><option value="8" selected>8 s</option><option value="12">12 s</option></select></label>
+      <label>Biela <input type="number" id="crank" min="150" max="185" step="2.5" value="172.5"> mm</label>
+      <label>Lado <select id="side"><option value="auto">Auto</option><option value="L">Izquierdo</option><option value="R">Derecho</option></select></label>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Hoja de fitting">
+    <div class="head">
+      <div class="stamp"><div><b id="nota">–</b><span>/100</span></div></div>
+      <div><h3 id="verdict">Hoja de fitting</h3><p id="sub">Rango bueno rayado; marca naranja = fuera de rango.</p></div>
+    </div>
+    <div class="rows" id="rows"></div>
+    <p class="note" id="scale"></p>
+  </section>
+</div></main>
+
+<section class="band sec"><div class="wrap">
+  <h2>Pedal abajo y pedal arriba</h2>
+  <p class="lead">Fotogramas representativos del tramo. En discontinuo, la pierna con el sillín corregido a la altura recomendada.</p>
+  <div class="shots">
+    <figure><canvas id="capB" class="cv"></canvas><figcaption id="capBt"><b>Pedal abajo</b></figcaption></figure>
+    <figure><canvas id="capT" class="cv"></canvas><figcaption id="capTt"><b>Pedal arriba</b></figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>Editor de puntos</h2>
+  <p class="lead">Si MediaPipe se equivoca (ropa oscura, pierna tapada), arrastra cada articulación a su sitio. Los ángulos, la nota y los ajustes se recalculan al momento.</p>
+  <div class="edgrid">
+    <div>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Fotograma"><button type="button" id="eB" aria-pressed="true">Pedal abajo</button><button type="button" id="eT" aria-pressed="false">Pedal arriba</button></div>
+        <button type="button" id="undo" disabled>Deshacer</button>
+        <button type="button" id="reset">Restaurar detección</button>
+        <button type="button" id="grab">Usar fotograma del vídeo</button>
+      </div>
+      <canvas id="ed" class="cv"></canvas>
+    </div>
+    <div class="card"><h3 style="font-size:24px;margin:0 0 6px">Ángulos de este fotograma</h3><ul class="live" id="live"></ul><p class="note">Toca cerca de un punto y arrástralo. «Usar fotograma del vídeo» detecta de nuevo en la posición actual del reproductor y lo pone como fotograma abajo o arriba.</p></div>
+  </div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>Qué tocar</h2>
+  <p class="lead">Orden de trabajo, de más a menos importante. Cambia una cosa cada vez, rueda 10 minutos y vuelve a grabar.</p>
+  <div class="todo" id="todo"></div>
+  <div class="copyrow"><button type="button" id="copy">Copiar informe</button><span class="note" id="copied" style="margin:0"></span></div>
+  <textarea id="rep" readonly aria-label="Informe"></textarea>
+</div></section>
+
+<footer class="band sec foot"><div class="wrap">
+  <p>Cómo grabar: cámara fija a la altura del eje de pedalier, perpendicular a la bici, a 2–3 m, con todo el ciclista en cuadro, buena luz y ropa ajustada. Mínimo 5 s a cadencia constante.</p>
+  <p>Medidas: rodilla abajo/arriba = cadera‑rodilla‑tobillo en extensión y flexión máximas; cadera = hombro‑cadera‑rodilla arriba; tronco = línea cadera‑hombro sobre la horizontal; hombro = cadera‑hombro‑codo; codo = hombro‑codo‑muñeca; tobillo = rodilla‑tobillo‑punta del pie abajo. La escala sale del círculo que traza el pie y de la longitud de biela. Es una orientación, no sustituye a un estudio presencial ni a una molestia que te diga lo contrario.</p>
+</div></footer>
+
+<video id="vid" playsinline muted preload="auto" style="display:none"></video>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const R=Math.PI/180,deg=r=>r/R,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ang=(a,b,c)=>{const x1=a.x-b.x,y1=a.y-b.y,x2=c.x-b.x,y2=c.y-b.y;return deg(Math.acos(Math.max(-1,Math.min(1,(x1*x2+y1*y2)/(Math.hypot(x1,y1)*Math.hypot(x2,y2)||1)))))};
+const torsoA=p=>deg(Math.atan2(p.hip.y-p.sh.y,Math.abs(p.sh.x-p.hip.x)));
+const fmt=(v,d=0)=>v.toFixed(d).replace('.',',');
+const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const KEYS=['sh','el','wr','hip','kn','an','heel','toe'];
+const NAMES={sh:'Hombro',el:'Codo',wr:'Muñeca',hip:'Cadera',kn:'Rodilla',an:'Tobillo',heel:'Talón',toe:'Punta del pie'};
+const IDX={L:[11,13,15,23,25,27,29,31],R:[12,14,16,24,26,28,30,32]};
+const STA=73.5;
+function circ(p,r1,q,r2,fw){const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1,dd=Math.min(d,r1+r2-1e-6),a=(r1*r1-r2*r2+dd*dd)/(2*dd),h=Math.sqrt(Math.max(0,r1*r1-a*a)),mx=p.x+a*dx/d,my=p.y+a*dy/d;const s1={x:mx-h*dy/d,y:my+h*dx/d},s2={x:mx+h*dy/d,y:my-h*dx/d};return fw(s1,s2)}
+const M=[
+ {id:'kb',n:'Rodilla abajo',w:'extensión máx.',lo:140,hi:155,u:'°',wt:24,tol:15},
+ {id:'kt',n:'Rodilla arriba',w:'flexión máx.',lo:65,hi:85,u:'°',wt:14,tol:15},
+ {id:'hp',n:'Cadera',w:'pedal arriba',lo:45,hi:80,u:'°',wt:12,tol:15},
+ {id:'to',n:'Tronco',w:'sobre horizontal',lo:30,hi:55,u:'°',wt:10,tol:15},
+ {id:'sh',n:'Hombro',w:'tronco‑brazo',lo:75,hi:95,u:'°',wt:9,tol:15},
+ {id:'el',n:'Codo',w:'flexión',lo:145,hi:165,u:'°',wt:9,tol:15},
+ {id:'an',n:'Tobillo',w:'pedal abajo',lo:95,hi:125,u:'°',wt:10,tol:15},
+ {id:'cd',n:'Cadencia',w:'media',lo:80,hi:100,u:' rpm',wt:12,tol:20}];
+
+const S={src:'demo',W:800,H:680,frames:[],fps:25,key:null,auto:null,cad:0,mmpx:2.6,bb:null,dir:1,ball3:null,hist:[],ed:'b',t:0,playing:false};
+const vid=$('vid');let lm=null,mpLoading=null;
+
+/* ---------- demo rider (simulated, in mm, BB at origin, y down) ---------- */
+const DK=2.6,BBX=350,BBY=560,CR=172.5,HD=775;
+const X=x=>BBX+x/DK,Y=y=>BBY+y/DK;
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647-.5;
+function demoLeg(th,hip){const P={x:CR*Math.cos(th),y:CR*Math.sin(th)},phi=(4+12*Math.sin(th-.3))*R,u={x:Math.cos(phi),y:Math.sin(phi)},n={x:u.y,y:-u.x};
+ const heel={x:P.x-.72*250*u.x,y:P.y-.72*250*u.y},toe={x:P.x+.28*250*u.x,y:P.y+.28*250*u.y},an={x:heel.x+62*u.x+80*n.x,y:heel.y+62*u.y+80*n.y};
+ const kn=circ(hip,440,an,440,(a,b)=>a.x>b.x?a:b);return{P,heel,toe,an,kn}}
+function demoMM(th){const hip={x:-Math.cos(STA*R)*HD,y:-Math.sin(STA*R)*HD+6*Math.sin(2*th)};
+ const sh={x:hip.x+560*Math.cos(40*R),y:hip.y-560*Math.sin(40*R)},wr={x:565,y:-677};
+ const el=circ(sh,300,wr,270,(a,b)=>a.y>b.y?a:b);return{hip,sh,wr,el,near:demoLeg(th,hip),far:demoLeg(th+Math.PI,hip)}}
+const px=p=>({x:X(p.x),y:Y(p.y)});
+function demoPts(th,noise){const m=demoMM(th),j=()=>noise?rnd()*2:0,o={sh:m.sh,el:m.el,wr:m.wr,hip:m.hip,kn:m.near.kn,an:m.near.an,heel:m.near.heel,toe:m.near.toe},r={};for(const k of KEYS){const q=px(o[k]);r[k]={x:q.x+j(),y:q.y+j()}}return r}
+function line(c,pts,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke()}
+function shoe(c,L,col){line(c,[px(L.heel),px(L.toe)],13,col);line(c,[px(L.an),px(L.heel)],12,col)}
+function drawDemo(c,th){const m=demoMM(th),W=S.W,H=S.H,P=px;
+ let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3a3e44');g.addColorStop(1,'#2a2d32');c.fillStyle=g;c.fillRect(0,0,W,H);
+ c.fillStyle='#4a4f56';for(let y=24;y<BBY+20;y+=26)for(let x=14;x<W;x+=26){c.beginPath();c.arc(x,y,2.2,0,7);c.fill()}
+ const gy=Y(270);c.fillStyle='#1b1c1f';c.fillRect(0,gy,W,H-gy);c.fillStyle='#26282c';c.fillRect(0,gy,W,5);
+ const ra={x:-405,y:-70},fa={x:600,y:-70},wheel=a=>{c.lineWidth=11;c.strokeStyle='#0d0e10';c.beginPath();c.arc(X(a.x),Y(a.y),340/DK-6,0,7);c.stroke();c.lineWidth=4;c.strokeStyle='#8d939b';c.beginPath();c.arc(X(a.x),Y(a.y),300/DK,0,7);c.stroke();c.lineWidth=1;c.strokeStyle='#5d636b';for(let i=0;i<24;i++){const t=i*15*R;c.beginPath();c.moveTo(X(a.x),Y(a.y));c.lineTo(X(a.x+300*Math.cos(t)),Y(a.y+300*Math.sin(t)));c.stroke()}};
+ line(c,[P({x:-560,y:270}),P(ra),P({x:-250,y:270})],12,'#15171a');c.fillStyle='#15171a';c.fillRect(X(-640),gy-10,X(-170)-X(-640),12);
+ wheel(ra);c.fillStyle='#d24a00';c.beginPath();c.arc(X(ra.x),Y(ra.y),18,0,7);c.fill();
+ const f=m.far,fc='#5b4637';line(c,[P(m.hip),P(f.kn)],40,'#0b0b0d');line(c,[P(f.kn),P(f.an)],28,fc);shoe(c,f,'#9b9fa6');line(c,[P({x:0,y:0}),P(f.P)],8,'#555a61');
+ const st=a=>({x:-Math.cos(STA*R)*a,y:-Math.sin(STA*R)*a}),stTop=st(520),htB={x:575,y:-440},htT={x:531,y:-583};
+ c.fillStyle='#24262a';c.fillRect(X(520),Y(-20),X(700)-X(520),gy-Y(-20));wheel(fa);
+ const fr='#d9dce0';line(c,[P(ra),P({x:0,y:0}),P(stTop),P(ra)],9,'#b9bdc3');line(c,[P({x:0,y:0}),P(htB)],13,fr);line(c,[P(stTop),P(htT)],11,fr);line(c,[P({x:0,y:0}),P(st(560))],12,fr);line(c,[P(htB),P(htT)],15,fr);line(c,[P(htB),P(fa)],9,'#b9bdc3');
+ line(c,[P(st(560)),P({x:m.hip.x-8,y:m.hip.y+80})],7,'#2a2c30');line(c,[P({x:m.hip.x-130,y:m.hip.y+75}),P({x:m.hip.x+120,y:m.hip.y+88})],13,'#101114');
+ line(c,[P(htT),P({x:515,y:-640}),P({x:590,y:-660})],10,'#2a2c30');line(c,[P({x:590,y:-660}),P({x:650,y:-660}),P({x:672,y:-610}),P({x:640,y:-520}),P({x:590,y:-505})],8,'#16171a');
+ c.strokeStyle='#8d939b';c.lineWidth=5;c.beginPath();c.arc(BBX,BBY,105/DK,0,7);c.stroke();
+ line(c,[P(m.sh),P(m.hip)],100/DK*3.4,'#e9e5dc');line(c,[P({x:m.hip.x-30,y:m.hip.y+10}),P({x:m.hip.x+40,y:m.hip.y-30})],46,'#0d0d0f');
+ const n=m.near;line(c,[P(m.hip),P(n.kn)],44,'#141417');line(c,[P(n.kn),P(n.an)],31,'#b48563');line(c,[P({x:n.kn.x-20,y:n.kn.y+60}),P({x:n.an.x,y:n.an.y-60})],30,'#efefef');shoe(c,n,'#f4f4f4');
+ line(c,[P({x:0,y:0}),P(n.P)],10,'#9aa0a8');c.fillStyle='#2a2c30';c.fillRect(X(n.P.x)-12,Y(n.P.y)-4,24,8);
+ line(c,[P(m.sh),P(m.el)],30,'#e9e5dc');line(c,[P(m.el),P(m.wr)],22,'#b48563');
+ const hd={x:m.sh.x+120,y:m.sh.y-170};c.fillStyle='#b48563';c.beginPath();c.arc(X(hd.x),Y(hd.y),88/DK,0,7);c.fill();
+ c.fillStyle='#f2f2f2';c.beginPath();c.ellipse(X(hd.x-15),Y(hd.y-40),130/DK,80/DK,-.25,Math.PI,2*Math.PI);c.fill();c.fillStyle='#ff5a00';c.fillRect(X(hd.x-60),Y(hd.y-55),22,4)}
+function demoFrames(){seed=7;const fr=[],w=2*Math.PI*86/60;for(let i=0;i<150;i++){const t=i/25,th=w*t-1.2;fr.push({t,th,pts:demoPts(th,true)})}return fr}
+
+/* ---------- analysis core (shared by demo and video) ---------- */
+function analyse(frames,fps){
+ const ok=frames.filter(f=>f.pts);if(ok.length<fps*2)throw new Error('Pocos fotogramas con ciclista detectado. Prueba otro tramo o mejor luz.');
+ const balls=ok.map(f=>({x:f.pts.heel.x+.7*(f.pts.toe.x-f.pts.heel.x),y:f.pts.heel.y+.7*(f.pts.toe.y-f.pts.heel.y)}));
+ const xs=balls.map(b=>b.x),ys=balls.map(b=>b.y),bb={x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2};
+ const rad=med(balls.map(b=>dist(b,bb)));
+ const dir=Math.sign(med(ok.map(f=>f.pts.toe.x-f.pts.heel.x)))||1;
+ let last=null;const k=frames.map(f=>{if(f.pts)last=ang(f.pts.hip,f.pts.kn,f.pts.an);return last??ang(ok[0].pts.hip,ok[0].pts.kn,ok[0].pts.an)});
+ const sm=k.map((v,i)=>(k[Math.max(0,i-1)]+v+k[Math.min(k.length-1,i+1)])/3),mean=sm.reduce((a,b)=>a+b)/sm.length,z=sm.map(v=>v-mean);
+ const ac=l=>{let s=0;for(let i=0;i+l<z.length;i++)s+=z[i]*z[i+l];return s/(z.length-l)};
+ const lmin=Math.max(2,Math.floor(fps*60/150)),lmax=Math.min(z.length-2,Math.ceil(fps*60/40));let best=lmin,bv=-1e9;const acs=[];
+ for(let l=lmin;l<=lmax;l++){acs[l]=ac(l);if(acs[l]>bv)bv=acs[l]}
+ for(let l=lmin+1;l<lmax;l++)if(acs[l]>=acs[l-1]&&acs[l]>=acs[l+1]&&acs[l]>=.8*bv){best=l;break}bv=acs[best];
+ let lag=best;if(acs[best-1]!=null&&acs[best+1]!=null){const a=acs[best-1],b=acs[best],c=acs[best+1],d=a-2*b+c;if(d)lag=best+.5*(a-c)/d}
+ if(bv<=0||lag>=lmax)throw new Error('No encuentro un pedaleo regular. Analiza un tramo más largo y a cadencia constante.');
+ const cad=60*fps/lag,win=Math.max(1,Math.round(lag/3));
+ const ext=sign=>{const ids=[];for(let i=win;i<sm.length-win;i++){let isx=true;for(let j=i-win;j<=i+win;j++)if(sign*sm[j]>sign*sm[i]){isx=false;break}if(isx&&frames[i].pts&&(!ids.length||i-ids[ids.length-1]>win))ids.push(i)}
+  if(!ids.length)ids.push(sm.indexOf(sign>0?Math.max(...sm):Math.min(...sm)));const vals=ids.map(i=>k[i]),m=med(vals);let bi=ids[0];for(const i of ids)if(Math.abs(k[i]-m)<Math.abs(k[bi]-m))bi=i;return bi};
+ const iB=ext(1),iT=ext(-1);let i3=0,b3=-1e9;ok.forEach((f,i)=>{const v=dir*(balls[i].x-bb.x)-Math.abs(balls[i].y-bb.y);if(v>b3){b3=v;i3=i}});
+ return{cad,bb,rad,dir,iB,iT,f3:ok[i3],ball3:balls[i3]}}
+const clone=o=>JSON.parse(JSON.stringify(o));
+function setResult(a,frames,mkImg){S.cad=a.cad;S.bb=a.bb;S.dir=a.dir;S.rad=a.rad;S.f3=a.f3;S.ball3=a.ball3;
+ const b=frames[a.iB],t=frames[a.iT];S.key={b:{pts:clone(b.pts),t:b.t},t:{pts:clone(t.pts),t:t.t}};S.auto=clone(S.key);S.hist=[];
+ return Promise.all([mkImg(b),mkImg(t)]).then(([ib,it])=>{S.key.b.img=ib;S.key.t.img=it;S.auto.b.img=ib;S.auto.t.img=it;refresh()})}
+function mmpx(){return(+$('crank').value||172.5)/(S.rad||1)}
+
+/* ---------- metrics, score, advice ---------- */
+function metrics(){const b=S.key.b.pts,t=S.key.t.pts;return{kb:ang(b.hip,b.kn,b.an),kt:ang(t.hip,t.kn,t.an),hp:ang(t.sh,t.hip,t.kn),to:(torsoA(b)+torsoA(t))/2,sh:(ang(b.hip,b.sh,b.el)+ang(t.hip,t.sh,t.el))/2,el:(ang(b.sh,b.el,b.wr)+ang(t.sh,t.el,t.wr))/2,an:ang(b.kn,b.an,b.toe),cd:S.cad}}
+const sc1=(m,v)=>v>=m.lo&&v<=m.hi?1:Math.max(0,1-(v<m.lo?m.lo-v:v-m.hi)/m.tol);
+const score=v=>Math.round(M.reduce((s,m)=>s+m.wt*sc1(m,v[m.id]),0));
+const up=()=>({x:-Math.cos(STA*R)*S.dir,y:-Math.sin(STA*R)});
+function saddleFix(v){const b=S.key.b.pts,tg=v.kb<140?145:v.kb>155?150:null;if(tg==null)return{s:0,tg:null};
+ const T=dist(b.hip,b.kn),Sh=dist(b.kn,b.an),d2=T*T+Sh*Sh-2*T*Sh*Math.cos(tg*R),u=up(),D={x:b.hip.x-b.an.x,y:b.hip.y-b.an.y},du=D.x*u.x+D.y*u.y,disc=du*du-(D.x*D.x+D.y*D.y)+d2;
+ if(disc<0)return{s:0,tg:null};const r1=-du+Math.sqrt(disc),r2=-du-Math.sqrt(disc);return{s:Math.abs(r1)<Math.abs(r2)?r1:r2,tg}}
+function fixedLeg(p,s){const u=up(),H={x:p.hip.x+s*u.x,y:p.hip.y+s*u.y},T=dist(p.hip,p.kn),Sh=dist(p.kn,p.an);return{H,K:circ(H,T,p.an,Sh,(a,b)=>dist(a,p.kn)<dist(b,p.kn)?a:b)}}
+const r5=v=>Math.round(v/5)*5,sg=v=>v>0?'+':'−';
+function advice(v){const k=mmpx(),b=S.key.b.pts,out=[],fix=saddleFix(v),smm=fix.s*k;
+ if(fix.tg){const a=Math.round(Math.abs(smm));out.push({p:'Sillín · altura',a:(smm>0?'Sube ':'Baja ')+a+' mm',t:`Rodilla abajo a ${fmt(v.kb)}°. Moviendo el sillín ${a} mm por la tija queda en ~${fix.tg}°${a>10?'; hazlo en dos pasos':''}.`,pr:5,go:1})}
+ else out.push({p:'Sillín · altura',a:'Mantén',t:`Rodilla abajo a ${fmt(v.kb)}°, dentro de 140–155°.`,pr:0});
+ const off=S.f3?S.dir*(S.f3.pts.kn.x-S.ball3.x)*k:null;
+ if(off!=null){if(off>-20||off<-70){const mv=Math.min(15,Math.round(Math.abs(off+45))),bk=off>-20;out.push({p:'Sillín · retroceso',a:(bk?'Retrasa ':'Adelanta ')+mv+' mm',t:`Con la biela horizontal el centro de la rodilla queda ${fmt(Math.abs(off))} mm ${off>0?'por delante':'por detrás'} del eje del pedal (orientativo: 20–70 mm por detrás). Al ${bk?'retrasar':'adelantar'} ${mv} mm, ${bk?'baja':'sube'} ${Math.max(1,Math.round(mv*.28))} mm para conservar la altura.`,pr:2,go:1})}
+  else out.push({p:'Sillín · retroceso',a:'Mantén',t:`Rodilla ${fmt(Math.abs(off))} mm por detrás del eje del pedal con la biela horizontal: en zona.`,pr:0})}
+ const L=dist(b.hip,b.sh)*k;
+ if(v.to<30||v.hp<45){const tg=33,d=Math.max(5,r5(L*(Math.sin(Math.max(tg,v.to+3)*R)-Math.sin(v.to*R))));out.push({p:'Manillar · altura',a:'Sube '+d+' mm',t:`Tronco a ${fmt(v.to)}° y cadera cerrada a ${fmt(v.hp)}° arriba. Pasa espaciadores de encima a debajo de la potencia o usa una potencia de +6°.`,pr:4,go:1})}
+ else if(v.to>55&&v.hp>60){const d=Math.max(5,r5(L*(Math.sin(v.to*R)-Math.sin(52*R))));out.push({p:'Manillar · altura',a:'Baja '+d+' mm',t:`Tronco muy erguido (${fmt(v.to)}°) con cadera abierta (${fmt(v.hp)}°): hay margen para ir más aerodinámico.`,pr:2,go:1})}
+ else out.push({p:'Manillar · altura',a:'Mantén',t:`Tronco ${fmt(v.to)}°, cadera ${fmt(v.hp)}°: altura de manillar coherente.`,pr:0});
+ const arm=dist(b.sh,b.wr)*k;let stem=0;
+ if(v.sh>95)stem=-Math.min(30,Math.max(10,Math.round(arm*Math.sin((v.sh-90)*R)/10/2.5)*10));else if(v.sh<75)stem=Math.min(30,Math.max(10,Math.round(arm*Math.sin((80-v.sh)*R)/10/2.5)*10));
+ else if(v.el>165)stem=-10;else if(v.el<145&&v.sh<85)stem=10;
+ if(stem)out.push({p:'Potencia · longitud',a:(stem<0?'Acorta ':'Alarga ')+Math.abs(stem)+' mm',t:`Hombro ${fmt(v.sh)}°, codo ${fmt(v.el)}°. ${stem<0?'Vas estirado':'Vas encogido'}${Math.abs(stem)>=30?'; más de 20 mm de cambio apunta a revisar la talla del cuadro':''}.${v.el>165?' Además, relaja y flexiona los codos.':''}`,pr:3,go:1});
+ else out.push({p:'Potencia · longitud',a:'Mantén',t:`Hombro ${fmt(v.sh)}° y codo ${fmt(v.el)}° en rango.`,pr:0});
+ if(v.an>125)out.push({p:'Calas',a:'Retrasa 2–3 mm',t:`Tobillo a ${fmt(v.an)}° abajo: pedaleas de puntillas. Retrasar la cala carga menos el gemelo.${v.kb>150?' Con la rodilla tan abierta, revisa antes la altura.':''}`,pr:2,go:1});
+ else if(v.an<95)out.push({p:'Calas',a:'Adelanta 2 mm',t:`Tobillo a ${fmt(v.an)}°: bajas mucho el talón. Adelanta la cala hacia la almohadilla del pie.`,pr:2,go:1});
+ else out.push({p:'Calas',a:'Mantén',t:`Tobillo a ${fmt(v.an)}° abajo, en 95–125°. Revisa solo la rotación si notas la rodilla hacia dentro.`,pr:0});
+ if(v.cd<80)out.push({p:'Cadencia',a:'+'+Math.round(90-v.cd)+' rpm',t:`Vas a ${Math.round(v.cd)} rpm. Usa 1–2 piñones más grandes atrás (cada piñón ≈ +7 % de cadencia a la misma velocidad).`,pr:2,go:1});
+ else if(v.cd>100)out.push({p:'Cadencia',a:'−'+Math.round(v.cd-90)+' rpm',t:`Vas a ${Math.round(v.cd)} rpm. Endurece 1–2 piñones; si botas en el sillín, puede estar alto.`,pr:1,go:1});
+ else out.push({p:'Cadencia',a:'Mantén',t:`${Math.round(v.cd)} rpm, dentro de 80–100.`,pr:0});
+ if(v.kt<65){const fx=fixedLeg(S.key.t.pts,fix.s),kt2=ang(fx.H,fx.K,S.key.t.pts.an);if(kt2<65)out.push({p:'Bielas',a:'Prueba −5 mm',t:`Rodilla arriba a ${fmt(kt2)}° incluso con el sillín corregido: unas bielas 5 mm más cortas abren la cadera y la rodilla arriba.`,pr:1,go:1})}
+ return{list:out.sort((a,b)=>b.pr-a.pr),fix,smm}}
+
+/* ---------- drawing ---------- */
+function fit(c,W,H){const dpr=devicePixelRatio||1,cw=c.clientWidth||300;c.style.aspectRatio=W+'/'+H;const ch=cw*H/W;c.width=Math.round(cw*dpr);c.height=Math.round(ch*dpr);const k=cw/W,x=c.getContext('2d');x.setTransform(k*dpr,0,0,k*dpr,0,0);return{x,u:1/k}}
+const SEG=[['sh','el'],['el','wr'],['sh','hip'],['hip','kn'],['kn','an'],['an','heel'],['heel','toe'],['an','toe']];
+function skel(c,p,u,hl){for(const [a,b] of SEG){c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=7*u;c.beginPath();c.moveTo(p[a].x,p[a].y);c.lineTo(p[b].x,p[b].y);c.stroke();c.strokeStyle='#ff5a00';c.lineWidth=4*u;c.stroke()}
+ for(const k of KEYS){c.fillStyle=k===hl?'#ff5a00':'#fff';c.strokeStyle='#111';c.lineWidth=2*u;c.beginPath();c.arc(p[k].x,p[k].y,(k===hl?9:5.5)*u,0,7);c.fill();c.stroke()}}
+function pill(c,x,y,t,u,bg='#111',fg='#fff'){c.font=`700 ${15*u}px Barlow, sans-serif`;const w=c.measureText(t).width+12*u,h=22*u;c.fillStyle=bg;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,5*u);c.fill();c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+u)}
+function arcA(c,a,b,cc,u,txt,bad){const a1=Math.atan2(a.y-b.y,a.x-b.x);let d=Math.atan2(cc.y-b.y,cc.x-b.x)-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const r=26*u;
+ c.fillStyle='rgba(255,90,0,.28)';c.beginPath();c.moveTo(b.x,b.y);c.arc(b.x,b.y,r,a1,a1+d,d<0);c.closePath();c.fill();c.strokeStyle='#ff5a00';c.lineWidth=2*u;c.beginPath();c.arc(b.x,b.y,r,a1,a1+d,d<0);c.stroke();
+ const m=a1+d/2;pill(c,b.x-Math.cos(m)*(r+16*u),b.y-Math.sin(m)*(r+16*u),txt,u,bad?'#ff5a00':'#111',bad?'#111':'#fff')}
+function drawImg(c,img,W,H){if(img)c.drawImage(img,0,0,W,H);else{c.fillStyle='#222';c.fillRect(0,0,W,H)}}
+function drawCap(which){const c=$(which==='b'?'capB':'capT'),K=S.key[which],{x,u}=fit(c,S.W,S.H),p=K.pts,v=metrics(),fix=saddleFix(v);drawImg(x,K.img,S.W,S.H);
+ if(fix.s){const f=fixedLeg(p,fix.s);x.setLineDash([9*u,7*u]);line(x,[f.H,f.K,p.an],4*u,'#fff');x.setLineDash([]);x.fillStyle='#fff';x.beginPath();x.arc(f.H.x,f.H.y,5*u,0,7);x.arc(f.K.x,f.K.y,5*u,0,7);x.fill();
+  pill(x,f.K.x-S.dir*58*u,f.K.y+36*u,(which==='b'?fix.tg:fmt(ang(f.H,f.K,p.an)))+'° corregido',u,'#fff','#111')}
+ skel(x,p,u);const bad=(id,val)=>sc1(M.find(m=>m.id===id),val)<1;
+ if(which==='b'){arcA(x,p.hip,p.kn,p.an,u,fmt(v.kb)+'°',bad('kb',v.kb));arcA(x,p.kn,p.an,p.toe,u,fmt(v.an)+'°',bad('an',v.an));arcA(x,p.sh,p.el,p.wr,u,fmt(ang(p.sh,p.el,p.wr))+'°',bad('el',v.el))}
+ else{arcA(x,p.hip,p.kn,p.an,u,fmt(v.kt)+'°',bad('kt',v.kt));arcA(x,p.sh,p.hip,p.kn,u,fmt(v.hp)+'°',bad('hp',v.hp));arcA(x,p.hip,p.sh,p.el,u,fmt(ang(p.hip,p.sh,p.el))+'°',bad('sh',v.sh))}
+ $(which==='b'?'capBt':'capTt').innerHTML=which==='b'?`<b>Pedal abajo</b> · ${fmt(K.t,2)} s · rodilla ${fmt(v.kb)}°, tobillo ${fmt(v.an)}°`:`<b>Pedal arriba</b> · ${fmt(K.t,2)} s · rodilla ${fmt(v.kt)}°, cadera ${fmt(v.hp)}°`}
+function drawEd(){const c=$('ed'),K=S.key[S.ed],{x,u}=fit(c,S.W,S.H);S.edU=u;drawImg(x,K.img,S.W,S.H);skel(x,K.pts,u,S.drag);
+ const p=K.pts;for(const k of KEYS)if(k===S.drag)pill(x,p[k].x,p[k].y-24*u,NAMES[k],u,'#ff5a00','#111');
+ const v=metrics(),rows=S.ed==='b'?[['Rodilla abajo','kb',v.kb],['Tobillo','an',v.an],['Codo (este)','el',ang(p.sh,p.el,p.wr)],['Hombro (este)','sh',ang(p.hip,p.sh,p.el)],['Tronco (este)','to',torsoA(p)]]:[['Rodilla arriba','kt',v.kt],['Cadera','hp',v.hp],['Codo (este)','el',ang(p.sh,p.el,p.wr)],['Hombro (este)','sh',ang(p.hip,p.sh,p.el)],['Tronco (este)','to',torsoA(p)]];
+ $('live').innerHTML=rows.map(([n,id,val])=>{const m=M.find(q=>q.id===id);return`<li class="${sc1(m,val)<1?'bad':''}"><span>${n} <small style="color:var(--mut)">${m.lo}–${m.hi}°</small></span><b>${fmt(val,1)}°</b></li>`}).join('')}
+function framePtsAt(t){let best=null,bd=1e9;for(const f of S.frames){const d=Math.abs(f.t-t);if(d<bd&&f.pts){bd=d;best=f}}return bd<.12?best.pts:null}
+function drawStage(){const c=$('stage'),{x,u}=fit(c,S.W,S.H);
+ if(S.src==='demo'){const th=2*Math.PI*86/60*S.t-1.2;drawDemo(x,th);skel(x,demoPts(th,false),u)}
+ else{if(vid.readyState>=2)x.drawImage(vid,0,0,S.W,S.H);const p=framePtsAt(vid.currentTime);if(p)skel(x,p,u)}
+ const dur=S.src==='demo'?6:(vid.duration||0),t=S.src==='demo'?S.t:vid.currentTime;$('time').textContent=fmt(t,1)+' / '+fmt(dur,1)+' s';if(!S.scrubbing)$('scrub').value=dur?Math.round(t/dur*1000):0}
+
+/* ---------- sheet & advice render ---------- */
+function refresh(){if(!S.key)return;const v=metrics(),n=score(v),ad=advice(v),k=mmpx();$('nota').textContent=n;
+ const top=ad.list.find(a=>a.go);$('verdict').textContent=n>=85&&!top?'Posición bien ajustada':top?`${top.p.split(' · ')[0]}: ${top.a.toLowerCase()}`:'Ajustes menores';
+ $('sub').textContent=(n>=85?'Bien ajustada':n>=70?'Ajustes menores':'Necesita ajustes')+` · ${ad.list.filter(a=>a.go).length} cambios propuestos`;
+ $('rows').innerHTML=M.map(m=>{const val=v[m.id],pad=m.tol*1.6,lo=m.lo-pad,hi=m.hi+pad,P=q=>Math.max(0,Math.min(100,(q-lo)/(hi-lo)*100)),ok=sc1(m,val)===1,d=val<m.lo?val-m.lo:val-m.hi;
+  return`<div class="row ${ok?'':'bad'}"><div class="n">${m.n}<small>${m.w} · ${m.lo}–${m.hi}${m.u.trim()==='rpm'?' rpm':'°'}</small></div><div class="trk"><div class="zone" style="left:${P(m.lo)}%;width:${P(m.hi)-P(m.lo)}%"></div><div class="mk" style="left:${P(val)}%"></div></div><div class="v">${fmt(val,m.id==='cd'?0:1)}${m.id==='cd'?'':'°'}<small>${ok?'en rango':(d>0?'+':'−')+fmt(Math.abs(d),m.id==='cd'?0:1)+(m.id==='cd'?' rpm':'°')}</small></div></div>`}).join('');
+ $('scale').textContent=`Escala: 1 px = ${fmt(k,2)} mm (biela de ${fmt(+$('crank').value,1)} mm, radio del pie ${fmt(S.rad,0)} px). Tronco, hombro y codo: media de los dos fotogramas.${S.src==='demo'?' Datos de ejemplo simulados.':''}`;
+ $('todo').innerHTML=ad.list.map(a=>`<div class="job ${a.go?'go':''}"><span class="p">${a.p}</span><span class="a">${a.a}</span><p>${a.t}</p></div>`).join('');
+ $('rep').value=`Fitómetro de bici · nota ${n}/100\n\n`+M.map(m=>`${m.n}: ${fmt(v[m.id],m.id==='cd'?0:1)}${m.id==='cd'?' rpm':'°'} (bueno ${m.lo}–${m.hi})`).join('\n')+'\n\nQué tocar:\n'+ad.list.map(a=>`- ${a.p}: ${a.a}. ${a.t}`).join('\n');
+ drawCap('b');drawCap('t');drawEd();$('undo').disabled=!S.hist.length}
+
+/* ---------- MediaPipe ---------- */
+const FULL='https://pereant.github.io/fitometro/';
+function blocked(){$('msg').innerHTML='Este visor bloquea la descarga del modelo de pose. Abre la versión completa: <a href="'+FULL+'" style="color:#ff7a2e">pereant.github.io/fitometro</a>';$('prog').style.display='none'}
+function msg(t,p){$('msg').textContent=t;const g=$('prog');g.style.display=p==null?'none':'block';g.firstElementChild.style.width=(p||0)*100+'%'}
+const MPB='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404';let lastRes=null;
+function addScript(src){return new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.crossOrigin='anonymous';e.onload=ok;e.onerror=()=>ko(new Error('no se pudo cargar '+src));document.head.appendChild(e)})}
+async function prefetch(){const fs=['pose_solution_simd_wasm_bin.wasm','pose_landmark_full.tflite','pose_solution_packed_assets.data'],tot=6104372+6440512+2962288;let got=0;
+ for(const f of fs){try{const r=await fetch(MPB+'/'+f);const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;got+=value.length;msg(`Descargando MediaPipe Pose ${fmt(got/1048576,1)} / ${fmt(tot/1048576,1)} MB`,got/tot)}}catch(e){}}}
+async function loadModel(){if(lm)return lm;if(mpLoading)return mpLoading;mpLoading=(async()=>{msg('Cargando MediaPipe Pose…',0);
+ if(!window.Pose)await addScript(MPB+'/pose.js');await prefetch();msg('Preparando el modelo de pose…',1);
+ const p=new window.Pose({locateFile:f=>MPB+'/'+f});p.setOptions({modelComplexity:1,smoothLandmarks:false,enableSegmentation:false,minDetectionConfidence:.4,minTrackingConfidence:.4});
+ p.onResults(r=>{lastRes=r.poseLandmarks||null});await p.initialize();lm=p;return lm})();try{return await mpLoading}catch(e){mpLoading=null;throw e}}
+const work=document.createElement('canvas');
+function seek(t){return new Promise(res=>{let done=false;const f=()=>{if(!done){done=true;vid.removeEventListener('seeked',f);res()}};vid.addEventListener('seeked',f);vid.currentTime=t;setTimeout(f,2500)})}
+async function detect(){const c=work.getContext('2d');c.drawImage(vid,0,0,work.width,work.height);lastRes=null;await lm.send({image:work});return lastRes}
+function toPts(l,side){const r={};IDX[side].forEach((i,j)=>r[KEYS[j]]={x:l[i].x*S.W,y:l[i].y*S.H});return r}
+function pickSide(raws){const sel=$('side').value;if(sel!=='auto')return sel;let L=0,Rr=0;for(const l of raws)if(l){IDX.L.forEach(i=>L+=l[i].visibility||0);IDX.R.forEach(i=>Rr+=l[i].visibility||0)}return L>=Rr?'L':'R'}
+function snap(){const c=document.createElement('canvas');c.width=S.W;c.height=S.H;c.getContext('2d').drawImage(vid,0,0,S.W,S.H);return c}
+async function runVideo(){const len=+$('len').value,dur=vid.duration;if(!dur){msg('Primero sube un vídeo.');return}
+ $('run').disabled=true;S.playing=false;vid.pause();
+ try{await loadModel();let t0=vid.currentTime;if(t0>dur-2)t0=0;const t1=Math.min(dur,t0+len),fps=25,raws=[],times=[];
+  for(let t=t0;t<t1;t+=1/fps){await seek(t);raws.push(await detect());times.push(t);msg(`Analizando ${fmt(t-t0,1)} / ${fmt(t1-t0,1)} s · ${raws.filter(Boolean).length} fotogramas con ciclista`,(t-t0)/(t1-t0))}
+  const side=pickSide(raws);S.side=side;S.frames=raws.map((l,i)=>({t:times[i],pts:l?toPts(l,side):null}));S.fps=fps;
+  const a=analyse(S.frames,fps);await setResult(a,S.frames,async f=>{await seek(f.t);return snap()});
+  msg(`Listo: ${S.frames.filter(f=>f.pts).length} fotogramas, lado ${side==='L'?'izquierdo':'derecho'}, ${Math.round(S.cad)} rpm.`);drawStage()}
+ catch(e){if(location.hostname!=='pereant.github.io'&&/fetch|cargar|network|wasm|abort/i.test(String(e.message||e)))blocked();else msg('No se pudo analizar: '+(e.message||e))}finally{$('run').disabled=false}}
+
+/* ---------- sources ---------- */
+function demoImg(f){const c=document.createElement('canvas');c.width=S.W;c.height=S.H;drawDemo(c.getContext('2d'),f.th);return Promise.resolve(c)}
+function loadDemo(){S.src='demo';S.W=800;S.H=680;S.t=0;S.frames=demoFrames();S.fps=25;$('crank').value=172.5;const a=analyse(S.frames,25);setResult(a,S.frames,demoImg);
+ msg('Ejemplo: ciclista simulado a 86 rpm con el sillín algo bajo. Sube tu vídeo para analizar el tuyo.');$('run').textContent='Analizar tramo';drawStage()}
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(vid.src)URL.revokeObjectURL(vid.src);vid.src=URL.createObjectURL(f);vid.load();msg('Cargando vídeo…');
+ vid.onloadeddata=()=>{S.src='video';try{const c=localStorage.getItem('fit-crank');if(c)$('crank').value=c}catch(er){}const sc=Math.min(1,960/vid.videoWidth);S.W=Math.round(vid.videoWidth*sc);S.H=Math.round(vid.videoHeight*sc);work.width=S.W;work.height=S.H;S.frames=[];
+  msg(`Vídeo de ${fmt(vid.duration,1)} s. Coloca el inicio del tramo con la barra y pulsa «Analizar tramo».`);drawStage();loadModel().then(()=>msg('Modelo listo. Coloca el inicio del tramo y pulsa «Analizar tramo».',null)).catch(er=>location.hostname!=='pereant.github.io'?blocked():msg('No se pudo cargar MediaPipe: '+er.message))};
+ vid.onerror=()=>msg('Este navegador no puede abrir ese vídeo. Prueba MP4 (H.264).')});
+$('demoBtn').addEventListener('click',loadDemo);
+$('run').addEventListener('click',()=>{if(S.src==='demo'){loadDemo();msg('Ejemplo re-analizado. Para tu posición, pulsa «Subir vídeo».');}else runVideo()});
+let last=0;function loop(now){if(!S.playing)return;if(S.src==='demo'){S.t=(S.t+(now-last)/1000)%6}last=now;drawStage();requestAnimationFrame(loop)}
+$('play').addEventListener('click',()=>{S.playing=!S.playing;$('play').textContent=S.playing?'❚❚':'▶';$('play').setAttribute('aria-label',S.playing?'Pausa':'Reproducir');
+ if(S.src==='video'){if(S.playing)vid.play().catch(()=>{});else vid.pause()}if(S.playing){last=performance.now();requestAnimationFrame(loop)}});
+vid.addEventListener('ended',()=>{S.playing=false;$('play').textContent='▶'});vid.addEventListener('seeked',()=>{if(S.src==='video')drawStage()});
+$('scrub').addEventListener('input',e=>{S.scrubbing=true;const r=e.target.value/1000;if(S.src==='demo'){S.t=r*6;drawStage()}else if(vid.duration){vid.currentTime=r*vid.duration}});
+$('scrub').addEventListener('change',()=>S.scrubbing=false);
+$('crank').addEventListener('input',()=>{try{localStorage.setItem('fit-crank',$('crank').value)}catch(e){}refresh()});
+$('side').addEventListener('change',()=>{if(S.src==='video'&&S.frames.length)msg('Pulsa «Analizar tramo» para aplicar el lado elegido.')});
+
+/* ---------- editor ---------- */
+const setEd=w=>{S.ed=w;$('eB').setAttribute('aria-pressed',w==='b');$('eT').setAttribute('aria-pressed',w==='t');drawEd()};
+$('eB').addEventListener('click',()=>setEd('b'));$('eT').addEventListener('click',()=>setEd('t'));
+const ed=$('ed');let raf=0;
+const evPt=e=>{const r=ed.getBoundingClientRect(),k=r.width/S.W;return{x:(e.clientX-r.left)/k,y:(e.clientY-r.top)/k}};
+ed.addEventListener('pointerdown',e=>{if(!S.key)return;const q=evPt(e),p=S.key[S.ed].pts;let best=null,bd=30*S.edU;for(const k of KEYS){const d=dist(q,p[k]);if(d<bd){bd=d;best=k}}if(!best)return;
+ S.hist.push(clone({b:S.key.b.pts,t:S.key.t.pts}));if(S.hist.length>60)S.hist.shift();S.drag=best;ed.setPointerCapture(e.pointerId);e.preventDefault();drawEd()});
+ed.addEventListener('pointermove',e=>{if(!S.drag)return;const q=evPt(e),p=S.key[S.ed].pts[S.drag];p.x=Math.max(0,Math.min(S.W,q.x));p.y=Math.max(0,Math.min(S.H,q.y));if(!raf)raf=requestAnimationFrame(()=>{raf=0;refresh()})});
+const endDrag=()=>{if(S.drag){S.drag=null;refresh()}};ed.addEventListener('pointerup',endDrag);ed.addEventListener('pointercancel',endDrag);
+$('undo').addEventListener('click',()=>{const h=S.hist.pop();if(!h)return;S.key.b.pts=h.b;S.key.t.pts=h.t;refresh()});
+$('reset').addEventListener('click',()=>{if(!S.auto)return;S.hist.push(clone({b:S.key.b.pts,t:S.key.t.pts}));S.key.b.pts=clone(S.auto.b.pts);S.key.t.pts=clone(S.auto.t.pts);refresh()});
+$('grab').addEventListener('click',async()=>{if(!S.key)return;const w=S.ed;S.hist.push(clone({b:S.key.b.pts,t:S.key.t.pts}));
+ if(S.src==='demo'){const th=2*Math.PI*86/60*S.t-1.2;S.key[w]={pts:demoPts(th,false),t:S.t,img:await demoImg({th})};refresh();return}
+ try{$('grab').disabled=true;await loadModel();const t=vid.currentTime;await seek(t);const l=await detect();if(!l){msg('No veo al ciclista en este fotograma.');S.hist.pop();return}
+  S.key[w]={pts:toPts(l,S.side||pickSide([l])),t,img:snap()};msg(`Fotograma ${fmt(t,2)} s puesto como pedal ${w==='b'?'abajo':'arriba'}.`);refresh()}
+ catch(e){msg('Error: '+e.message)}finally{$('grab').disabled=false}});
+$('copy').addEventListener('click',async()=>{const t=$('rep');try{await navigator.clipboard.writeText(t.value);$('copied').textContent='Informe copiado.'}catch(e){t.style.display='block';t.select();$('copied').textContent='Selecciona y copia el texto.'}});
+
+const ro=new ResizeObserver(()=>{drawStage();if(S.key){drawCap('b');drawCap('t');drawEd()}});
+loadDemo();
+ro.observe(document.body);
+document.fonts&&document.fonts.ready.then(()=>{drawStage();refresh()});
+}
+</script>
+</body>
+</html>
